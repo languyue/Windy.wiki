@@ -99,7 +99,7 @@ Windy流水线支持集成系统默认的节点操作以及自定义节点完成
 流水线创建需要添加节点，其中系统默认的节点有以下几种类型:
 * **代码构建** ：代码构建节点是流水线核心节点，该节点完成代码的拉取以及制品的生成过程。构建节点需要配置"构建文件相对路径",这个配置是指相对于项目的根目录，构建文件的相对路径.<br/>以Windy服务的代码结构为例，配置console服务的"构建文件相对路径"为: windy-starter/pom.xml
 
-<img width="300" alt="image" src="https://github.com/user-attachments/assets/51746049-e74e-4633-8b54-ea18d7e17784" />
+<img width="400" alt="image" src="https://github.com/user-attachments/assets/de4dc872-6e26-4b11-9f28-de573ef5eb86" />
 
 * **部署** : 部署节点负责将构建好的制品部署到指定的环境, 具体环境信息可在系统管理中添加。
 * 用例任务: 用例任务用来执行编写好的自动化用例，用例相关信息请查看用例相关文档。
@@ -199,7 +199,12 @@ Windy提供在线测试用例编写功能，支持服务接口功能全自动化
 #### 4.2.1 **API模版**
 在Windy的模版管理模块中，可以基于服务的API动态生成API模版功能，生成模版后只需要对于接口功能的测试只需要配置部分参数变量即可，需要关心用例的执行简化了用例执行的复杂度。
 
-<img src="./images/template.png" alt="描述" width="400" height="200">
+<img src="https://github.com/zhijianfree/Windy/blob/master/doc/images/template.png" alt="描述" width="400" height="200">
+
+<br />
+
+<img src="https://github.com/user-attachments/assets/56cee7d3-bc36-489e-9eee-527c1071bce4" alt="描述" width="400" >
+
 
 > 如果API相同那么需要选择"覆盖"现有用例的按钮，默认情况下是使用HTTP调用API，如果业务场景下无法直接使用rest接口需要做一些前置处理，可以选择本地方法作为关联模版，这样在每次执行模版时会优先执行关联模版，然后再调用HTTP信息。
 
@@ -213,8 +218,8 @@ Windy提供在线测试用例编写功能，支持服务接口功能全自动化
 [自定义模版插件样例](https://github.com/zhijianfree/template-plugin-demo)
 
 ##### 开发自定义插件步骤
-
-1. 自定义插件开发引入plugin的maven依赖即可：
+模版开发Demo参考: [Windy模版开发Demo](https://github.com/zhijianfree/template-plugin-demo)
+1. 创建maven项目，然后引入plugin的maven依赖：
 ```
 <dependency>
     <artifactId>windy-plugin</artifactId>
