@@ -64,7 +64,7 @@ Windy目前支持下面几种类型的git服务端并且都是通过token的方�
 windy中预制了java的构建工具jdk11和maven3.8.8，如果没有特殊需求可以直接使用即可不用做任何调整。
 如果代码构建镜像需要定制jdk和maven版本可以自己添加对应的工具，不过要注意添加的构建信息需要在所有的client节点都安装并且安装成功中才回添加成功，Windy会根据添加的构建工具安装地址去检查，如果检查不通过则添加失败。
 
-<img width="300" alt="image" src="https://github.com/user-attachments/assets/16322bbb-3cbd-4e3d-9de3-4359ac32f511" />
+<img width="400" alt="image" src="https://github.com/user-attachments/assets/de4dc872-6e26-4b11-9f28-de573ef5eb86" />
 
 
 ### 2.4 添加服务
@@ -130,3 +130,153 @@ Action设计是通过HTTP REST的方式集成，通过指定Post方式的"动作
   * 状态查询地址: 查询触发状态的url地址
   * 循环查询条件: 默认情况下查询一次即完成，可以通过指定未匹配某个条件就一致查询
   * 结果状态判断列表：配置根据接口响应的json结构体某个属性值判断任务是否执行成功
+
+## 4 用例管理
+服务功能质量需要测试人员通过功能测试来看护，但是每次代码变更都需要人工做全量测试成本比较高，尤其在产品化团队迭代很久时做全量回归测试成本会更高，从成本的角度上看大部分团队只会选择增量功能测试。如果选择增量测试，那么每次代码变更、迭代新需求是否会影响历史功能就很难保证。
+
+Windy提供在线测试用例编写功能，支持服务接口功能全自动化执行可减少全量测试带来的成本。Windy提供了**全UI编写用例的功能**只需要在web界面上拖拽即可完成用例编写，并且除了测试HTTP接口外还可拖拽其他类型请求，比如：Mysql查询、kafka消息订阅/发布、Redis操作、支持JS语法(ES5)等，如果现有插件不满足业务还可开发自定义插件Jar包完成业务功能测试。
+### 4.1用例编写
+用例编写UI分为三个部分，左侧可管理用例信息，中间为用户编写区域，右侧为拖拽模版区域。在左侧创建完用例之后可在右侧将API模版拖拽至用例编写区，根据业务场景拖拽完所需的模版之后保存整个用例之后即可测试运行。
+
+#### 4.1.1 全局变量
+
+用例编写过程中需存在相同变量数据比如接口请求的token，可以在全量变量中定义，然后在用例中引用即可。
+
+#### 4.1.2用例组成
+一个用例的声明周期被定义为：预制、执行、清理。
+- 预制： 在实际业务场景中，用例执行之前需要做一些上下文的准备工作才可顺利执行，所以需要预制阶段准备好测试验证的所有前置数据
+- 执行： 执行测试用功能。
+- 清理：预置、执行阶段自动化长期运行过程中会产生脏数据，为了避免影响测试环境，需要每个用例在执行完成之后清理脏数据。
+
+拖拽完用例之后会在UI上看到三个title信息:
+- 用例： 此处用来填写用例的实际信息
+- 断言： 可以根据用例执行之后的结果判断用例执行是否成功。
+- 变量：一般来说用例会包含多个拖拽的API模版（拖拽之后统称为**执行点**，后面统一用执行点来代表），后执行的执行点可能会需要前置执行点的返回结果，所以可以在前置执行点中定义好变量，后置执行点就可引用。
+
+#### 4.1.3变量语法
+**用例变量**
+
+通过"${}"包裹变量的方式可引入上下文变量**${变量名}**，比如全局变量中定义了name变量，在执行点中使用"${name}"就可直接引用，局部变量使用方式一样。
+
+**断言变量**
+断言变量有个默认变量"$body",这个变量无需定义默认代码用例执行的结果。比如查询设备接口返回下面的信息:
+```
+{
+  "result": {
+    "extend": "",
+    "connected": 0,
+    "name": "eeee",
+    "description": "eeee",
+    "cid": "1234567"
+  },
+  "t": 1733047610592,
+  "success": true
+}
+```
+那么$body就代表整个json结构体，所以可以通过$body.result.cid直接获取到响应数据的cid信息然后设置期望值即可判断，实例如下:
+
+<img src="https://github.com/zhijianfree/Windy/blob/master/doc/images/compare.png" alt="描述" width="500" height="200">
+
+**断言运算符**
+目前支持的运算符如下:
+- 等值比对：比较数据内容，比较值是否相等，可以理解为java的Equal，直接根据字符串内容比对
+- 值不为空： 值内容不为null
+- 数组内容匹配： 在对象数组中遍历列表找到满足条件的数据，通过指定对象属性Key找到对应的值与期望值比对
+- 数组内容不匹配：与内容匹配相反
+- 枚举匹配：判断返回值是否在期望的枚举列表中，枚举列表通过逗号隔开
+- json对象比对： 按照json格式比对，响应的json内容要满足期望值的所有字段，但是实际值可以返回多于期望值的结构体。
+- json数组比对：json数组比对，比对的方式同json比对
+- 等于： 数值比对，下面的操作符类似，不再赘述。
+- 大于
+- 大于等于
+- 小于
+- 小于等于
+
+
+### 4.2 用例模版
+用例中通过拖拽API模版来创建执行点完成整个用例的编写即可测试服务的API功能，那么模版是如何关联API的？
+
+#### 4.2.1 **API模版**
+在Windy的模版管理模块中，可以基于服务的API动态生成API模版功能，生成模版后只需要对于接口功能的测试只需要配置部分参数变量即可，需要关心用例的执行简化了用例执行的复杂度。
+
+<img src="./images/template.png" alt="描述" width="400" height="200">
+
+> 如果API相同那么需要选择"覆盖"现有用例的按钮，默认情况下是使用HTTP调用API，如果业务场景下无法直接使用rest接口需要做一些前置处理，可以选择本地方法作为关联模版，这样在每次执行模版时会优先执行关联模版，然后再调用HTTP信息。
+
+#### 4.2.2 **自定义模版**
+
+有的场景下访问一下接口不是来自于当前服务，可以通过手动创建模版的方式调用对应HTTP接口。
+
+#### 4.2.3 **插件模版**
+
+当业务场景比较复杂的时候，除了HTTP请求之外还需要发起其他类型的请求，比如MQTT、Dubbo、Mongo等。 可以考虑自定义开发插件的方式实现业务场景，插件的开发可参考GitHub模版
+[自定义模版插件样例](https://github.com/zhijianfree/template-plugin-demo)
+
+##### 开发自定义插件步骤
+
+1. 自定义插件开发引入plugin的maven依赖即可：
+```
+<dependency>
+    <artifactId>windy-plugin</artifactId>
+    <groupId>com.zj</groupId>
+    <version>1.0.1</version>
+</dependency>
+```
+2. 实现接口IFeature
+实现接口将自定义的插件用例信息在接口scanFeatureDefines方法中返回：
+
+<img width="300" alt="image" src="https://github.com/user-attachments/assets/9ad48f93-76ca-4404-8c12-0b8b05d316e9" />
+
+以MQTT模版为例：
+```
+MQTT模版定义了两个方法:
+public ExecuteDetailVo subscribe(String server, String topic, Integer timeout) {...}
+public ExecuteDetailVo publish(String server, String topic, String content){...}
+
+在scanFeatureDefines方法中将两个方法的信息描述清楚
+    @Override
+    public List<FeatureDefine> scanFeatureDefines() {
+        FeatureDefine featureDefine = publishFeature();
+        FeatureDefine subscribeDefine = subscribeFeature();
+        return Arrays.asList(featureDefine, subscribeDefine);
+    }
+
+    private FeatureDefine subscribeFeature() {
+        FeatureDefine subscribeFeature = new FeatureDefine();
+        subscribeFeature.setName("订阅mqtt消息");
+        subscribeFeature.setDescription("订阅mqtt消息");
+        subscribeFeature.setMethod("subscribe");
+        subscribeFeature.setSource("com.zj.mqtt.MqttInvoker");
+
+        List<ParameterDefine> parameterDefines = new ArrayList<>();
+        ParameterDefine serverParam = new ParameterDefine();
+        serverParam.setParamKey("server");
+        serverParam.setType(ParamValueType.String.name());
+        serverParam.setDescription("mqtt服务地址:tcp://xxx");
+        parameterDefines.add(serverParam);
+
+        ParameterDefine topicParam = new ParameterDefine();
+        topicParam.setParamKey("topic");
+        topicParam.setType(ParamValueType.String.name());
+        topicParam.setDescription("发送消息的topic");
+        parameterDefines.add(topicParam);
+
+        ParameterDefine timeoutParam = new ParameterDefine();
+        timeoutParam.setParamKey("timeout");
+        timeoutParam.setType(ParamValueType.Integer.name());
+        timeoutParam.setDescription("最长等待接收时间(秒)");
+        parameterDefines.add(timeoutParam);
+
+        subscribeFeature.setParams(parameterDefines);
+        return subscribeFeature;
+    }
+
+```
+3. 上传插件
+<img width="600" alt="image" src="https://github.com/user-attachments/assets/c8e1ea34-189d-47f8-af97-9e7ba123ebfc" />
+
+### 4.3 用例任务管理
+测试用例编写完成之后可以创建一个任务来关联，在用例编写阶段使用的环境可能是开发等非正式环境，但是最终要落地到实际生产环境中。创建任务时可以根据所运行环境的信息维护全局变量，这样统一套用例可在不同的环境中测试运行。
+
+同样测试任务也可集成到流水线中，在每次构建代码之后都执行一次用例任务，确保代码功能的正确性,示例如下:
+<img width="600" alt="image" src="https://github.com/user-attachments/assets/369160af-7635-4e56-904d-70ff928762d1" />
