@@ -224,7 +224,7 @@ Windy提供在线测试用例编写功能，支持服务接口功能全自动化
 <dependency>
     <artifactId>windy-plugin</artifactId>
     <groupId>com.zj</groupId>
-    <version>1.0.1</version>
+    <version>1.0.2</version>
 </dependency>
 ```
 2. 实现接口IFeature
@@ -232,53 +232,70 @@ Windy提供在线测试用例编写功能，支持服务接口功能全自动化
 
 <img width="300" alt="image" src="https://github.com/user-attachments/assets/9ad48f93-76ca-4404-8c12-0b8b05d316e9" />
 
-以MQTT模版为例：
+以Demo模版为例：
 ```
-MQTT模版定义了两个方法:
-public ExecuteDetailVo subscribe(String server, String topic, Integer timeout) {...}
-public ExecuteDetailVo publish(String server, String topic, String content){...}
+public class TemplateDemo implements Feature {
 
-在scanFeatureDefines方法中将两个方法的信息描述清楚
+    private final OkHttpClient okHttpClient = new OkHttpClient.Builder().connectTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS).build();
+
+    public ExecuteDetailVo getWindyVersion(String host) {
+        ExecuteDetailVo executeDetailVo = new ExecuteDetailVo();
+        //1 设置请求信息，在模版执行之后可在执行记录中查看
+        executeDetailVo.addRequestInfo("Request Host", host);
+        executeDetailVo.addRequestInfo("Request Time", System.currentTimeMillis());
+
+        //2 业务逻辑处理，返回json格式
+        //2 设置处理之后的响应数据
+        ResponseDetailVo responseDetailVo = new ResponseDetailVo();
+        responseDetailVo.setResponseStatus(true);
+
+        try {
+            Request request = new Request.Builder().url(host + "/v1/devops/system/version").get().build();
+            Response response = okHttpClient.newCall(request).execute();
+            String responseString = response.body().toString();
+            if (response.isSuccessful()) {
+                responseDetailVo.setResponseStatus(true);
+                //如果是正确返回只支持json object格式，其他类型处理可能会有问题
+                responseDetailVo.setResponseBody(JSON.parse(responseString));
+            }else{
+                responseDetailVo.setResponseStatus(false);
+                responseDetailVo.setErrorMessage("request windy version error: " + responseString);
+            }
+
+        }catch (Exception e){
+            responseDetailVo.setResponseStatus(false);
+            responseDetailVo.setErrorMessage(e.toString());
+        }
+
+        executeDetailVo.setResponseDetailVo(responseDetailVo);
+        return executeDetailVo;
+    }
+
+
     @Override
     public List<FeatureDefine> scanFeatureDefines() {
-        FeatureDefine featureDefine = publishFeature();
-        FeatureDefine subscribeDefine = subscribeFeature();
-        return Arrays.asList(featureDefine, subscribeDefine);
+        FeatureDefine featureDefine = new FeatureDefine();
+        featureDefine.setSource("com.windy.demo.TemplateDemo");
+        featureDefine.setMethod("getWindyVersion");
+        featureDefine.setDescription("Get Windy console version");
+        ParameterDefine parameterDefine = new ParameterDefine();
+        parameterDefine.setParamKey("host");
+        parameterDefine.setDescription("Windy server host address");
+        parameterDefine.setType(ParamValueType.String.name());
+        featureDefine.setParams(Collections.singletonList(parameterDefine));
+        return Collections.singletonList(featureDefine);
     }
-
-    private FeatureDefine subscribeFeature() {
-        FeatureDefine subscribeFeature = new FeatureDefine();
-        subscribeFeature.setName("订阅mqtt消息");
-        subscribeFeature.setDescription("订阅mqtt消息");
-        subscribeFeature.setMethod("subscribe");
-        subscribeFeature.setSource("com.zj.mqtt.MqttInvoker");
-
-        List<ParameterDefine> parameterDefines = new ArrayList<>();
-        ParameterDefine serverParam = new ParameterDefine();
-        serverParam.setParamKey("server");
-        serverParam.setType(ParamValueType.String.name());
-        serverParam.setDescription("mqtt服务地址:tcp://xxx");
-        parameterDefines.add(serverParam);
-
-        ParameterDefine topicParam = new ParameterDefine();
-        topicParam.setParamKey("topic");
-        topicParam.setType(ParamValueType.String.name());
-        topicParam.setDescription("发送消息的topic");
-        parameterDefines.add(topicParam);
-
-        ParameterDefine timeoutParam = new ParameterDefine();
-        timeoutParam.setParamKey("timeout");
-        timeoutParam.setType(ParamValueType.Integer.name());
-        timeoutParam.setDescription("最长等待接收时间(秒)");
-        parameterDefines.add(timeoutParam);
-
-        subscribeFeature.setParams(parameterDefines);
-        return subscribeFeature;
-    }
-
+}
 ```
 3. 上传插件
-<img width="600" alt="image" src="https://github.com/user-attachments/assets/c8e1ea34-189d-47f8-af97-9e7ba123ebfc" />
+插件开发完成之后将代码打包，然后在模版管理中上传插件，插件上传之后会解析出对应模版信息。
+
+<img width="600" alt="image" src="https://github.com/user-attachments/assets/fc1389a5-7b4c-4bba-ac33-4e9a4dc1da72" />
+
+<br />
+
+<img width="600" alt="image" src="https://github.com/user-attachments/assets/63e43368-db98-4377-9ee8-5ca485bab058" />
 
 ### 4.3 用例任务管理
 测试用例编写完成之后可以创建一个任务来关联，在用例编写阶段使用的环境可能是开发等非正式环境，但是最终要落地到实际生产环境中。创建任务时可以根据所运行环境的信息维护全局变量，这样统一套用例可在不同的环境中测试运行。
