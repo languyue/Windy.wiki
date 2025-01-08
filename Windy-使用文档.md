@@ -297,6 +297,11 @@ public class TemplateDemo implements Feature {
 
 <img width="600" alt="image" src="https://github.com/user-attachments/assets/63e43368-db98-4377-9ee8-5ca485bab058" />
 
+在用例中执行之后的结果:
+
+
+<img width="600" alt="image" src="https://github.com/user-attachments/assets/299f10e6-b379-492a-a4be-1d2e1f8a4ae2" />
+
 ### 4.3 用例任务管理
 测试用例编写完成之后可以创建一个任务来关联，在用例编写阶段使用的环境可能是开发等非正式环境，但是最终要落地到实际生产环境中。创建任务时可以根据所运行环境的信息维护全局变量，这样统一套用例可在不同的环境中测试运行。
 
