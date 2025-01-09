@@ -231,9 +231,9 @@ Windy提供在线测试用例编写功能，支持服务接口功能全自动化
 1. 创建maven项目，然后引入plugin的maven依赖：
 ```
 <dependency>
-    <artifactId>windy-plugin</artifactId>
-    <groupId>com.zj</groupId>
-    <version>1.0.2</version>
+  <groupId>io.github.languyue</groupId>
+  <artifactId>windy-plugin</artifactId>
+  <version>1.0.2</version>
 </dependency>
 ```
 2. 实现接口IFeature
