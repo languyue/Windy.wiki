@@ -38,7 +38,7 @@ Client是Windy中所有任务的实际执行者，所需数据由Master节点提
 Git配置是为了让Windy具备访问服务代码的权限，因此配置的Git信息需要具备**访问所有服务代码仓库的权限**。
 Windy支持以下几种类型的Git服务端，并通过Token方式访问。请注意，全局Git访问信息只能选择其中一种生效。每种类型的配置方法如下：
 * Gitlab: 
-  * 域名:只需配置Git仓库的访问域名。比如: https://xx.gitlab.com或内网地址: http://10.xx.xx.xx:8999
+  * 域名:只需配置Git仓库的访问域名。比如: https://xx.gitlab.com  或内网IP地址:  http://10.xx.xx.xx:8999
   * token: 具备访问所有服务git仓库的token
 * Github: 
   * 域名: github配置访问的域名固定为:https://api.github.com
